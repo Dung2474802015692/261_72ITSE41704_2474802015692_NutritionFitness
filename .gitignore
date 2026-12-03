@@ -7,3 +7,4 @@ instance/
 *.sqlite
 *.db
 .claude/
+docs/screenshots/edge-profile/

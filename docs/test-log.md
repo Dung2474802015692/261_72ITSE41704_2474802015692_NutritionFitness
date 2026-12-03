@@ -55,5 +55,11 @@ All pages are well under the one-second limit.
 
 That is four interactions. The dashboard then showed the 120 kcal entry.
 
+**NFR-06 portability (fresh clone).** On 03/12/2026 the branch `feature/flask-core` was cloned into an empty
+folder on Windows 11 with Python 3.12.10. Following the README: create the virtual environment, install
+`requirements.txt`, run the tests (**52 passed**), run `flask --app src/nutrilog seed`, and start the server. The
+login page answered HTTP 200. The clone was made from the local repository, because the branch had not been pushed
+yet. Ubuntu was not tested.
+
 **NFR-08 localisation.** Searching for the upper-case "XOÀI" and "CƠM" finds "Xoài (mango)" and "Cơm trắng". The search
 uses Python `str.casefold` registered as an SQLite function, because SQLite's `lower()` only folds ASCII letters.
