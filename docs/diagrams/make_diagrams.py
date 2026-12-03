@@ -566,7 +566,140 @@ def erd():
     cv.save("fig_erd")
 
 
+# ---------------------------------------------------------------- 9. functional decomposition
+
+MODULES = [
+    ("M1 Accounts", ["Register (FR-01)", "Log in / log out (FR-01)", "Create admin by CLI (FR-02)"]),
+    ("M2 Profile and goal", ["Save profile (FR-03)", "Plan goal, BR-02/03 (FR-04)", "Show target breakdown"]),
+    ("M3 Food database", ["Search foods (FR-06)", "Add or edit food (FR-05)", "Deactivate food (FR-05)"]),
+    ("M4 Logging", ["Log meal, BR-01 (FR-07)", "Edit / delete entry (FR-13)", "Log workout (FR-08)",
+                    "Record weight (FR-10)"]),
+    ("M5 Summary and progress", ["Daily summary (FR-09)", "Streak, adherence (FR-11)", "30-day charts (FR-10)",
+                                 "Weekly summary (FR-14)"]),
+    ("M6 Recipes", ["Build recipe (FR-12)", "Values per serving", "Log one serving", "Delete recipe"]),
+]
+
+
+def decomposition_diagram():
+    cv = Canvas(1500, 410)
+    cv.rect(600, 20, 300, 44, fc=FILL["web"])
+    cv.text(750, 42, "NutriLog", size=11, weight="bold", ha="center")
+    bw, gap, top = 226, 16, 120
+    cv.line([(750, 64), (750, 92)])
+    first, last = 24 + bw / 2, 24 + 5 * (bw + gap) + bw / 2
+    cv.line([(first, 92), (last, 92)])
+    for i, (mod, funcs) in enumerate(MODULES):
+        x = 24 + i * (bw + gap)
+        cv.line([(x + bw / 2, 92), (x + bw / 2, top)])
+        cv.rect(x, top, bw, 40, fc=FILL["service"])
+        cv.text(x + bw / 2, top + 20, mod, size=9.5, weight="bold", ha="center")
+        cv.line([(x + 14, top + 40), (x + 14, top + 40 + 58 * len(funcs) - 21)])
+        for j, f in enumerate(funcs):
+            fy = top + 62 + j * 58
+            cv.line([(x + 14, fy + 17), (x + 30, fy + 17)])
+            cv.rect(x + 30, fy, bw - 30, 34)
+            cv.text(x + 30 + (bw - 30) / 2, fy + 17, f, size=8.6, ha="center")
+    cv.save("fig_decomposition")
+
+
+# ---------------------------------------------------------------- 10. data flow diagrams
+
+def _process(cv, cx, cy, num, name, w=200, h=74):
+    cv.ax.add_patch(Ellipse((cx, cy), w, h, fc="#e5eefa", ec=LINE, lw=1.3, zorder=3))
+    cv.text(cx, cy, f"{num}\n{name}", size=9, ha="center", z=6)
+    return Box(cx - w / 2, cy - h / 2, w, h)
+
+
+def _store(cv, x, y, sid, name, w=250):
+    cv.rect(x, y, 46, 34, fc="#f6ecdc", ec=LINE)
+    cv.line([(x, y), (x + w, y)])
+    cv.line([(x, y + 34), (x + w, y + 34)])
+    cv.text(x + 23, y + 17, sid, size=9, weight="bold", ha="center")
+    cv.text(x + 56, y + 17, name, size=8.8, family=MONO)
+    return Box(x, y, w, 34)
+
+
+def _flow(cv, p1, p2, label="", both=False, dy=-9):
+    cv.line([p1, p2], lw=1.1)
+    cv.head(p2, p1, "filled", 8)
+    if both:
+        cv.head(p1, p2, "filled", 8)
+    if label:
+        cv.text((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 + dy, label, size=8.2, ha="center", style="italic",
+                bg="white")
+
+
+def dfd_context():
+    cv = Canvas(1300, 360)
+    cv.rect(40, 130, 170, 90, fc=FILL["web"])
+    cv.text(125, 175, "Member", size=10.5, weight="bold", ha="center")
+    cv.rect(1090, 130, 170, 90, fc=FILL["web"])
+    cv.text(1175, 175, "Administrator", size=10.5, weight="bold", ha="center")
+    cv.ax.add_patch(Ellipse((650, 175), 300, 170, fc="#e5eefa", ec=LINE, lw=1.4, zorder=3))
+    cv.text(650, 175, "0\nNutriLog", size=11, weight="bold", ha="center", z=6)
+    _flow(cv, (210, 150), (502, 150), "credentials, profile, goal, meals,\nworkouts, weights, recipes", dy=-22)
+    _flow(cv, (502, 200), (210, 200), "daily target, summary, charts,\nstreak, adherence, refusal messages", dy=24)
+    _flow(cv, (1090, 150), (798, 150), "credentials, food values per 100 g", dy=-12)
+    _flow(cv, (798, 200), (1090, 200), "food list, validation messages", dy=14)
+    cv.text(650, 330, "Context diagram (level 0). Rectangles are external entities; the circle is the whole system.",
+            size=8.5, ha="center", color="#5f6c7b")
+    cv.save("fig_dfd_context")
+
+
+def dfd_level1():
+    cv = Canvas(1620, 900)
+    cv.rect(30, 90, 140, 690, fc=FILL["web"])
+    cv.text(100, 435, "Member", size=10.5, weight="bold", ha="center")
+    cv.rect(1460, 300, 140, 90, fc=FILL["web"])
+    cv.text(1530, 345, "Administrator", size=10, weight="bold", ha="center")
+    px = 430
+    P = {k: _process(cv, px, y, n, t) for k, y, n, t in (
+        ("p1", 130, "1", "Authenticate"), ("p2", 245, "2", "Plan goal\n(BR-02, BR-03)"),
+        ("p3", 360, "3", "Log meal (BR-01)"), ("p4", 475, "4", "Log workout\nand weight"),
+        ("p5", 590, "5", "Build recipe\n(BR-01)"), ("p6", 720, "6", "Summarise progress\n(BR-04)"))}
+    P["p7"] = _process(cv, 1240, 345, "7", "Maintain foods")
+    sx = 820
+    S = {k: _store(cv, sx, y, sid, name) for k, y, sid, name in (
+        ("d1", 80, "D1", "app_user"), ("d2", 205, "D2", "profile, goal"), ("d3", 328, "D3", "food_item"),
+        ("d4", 450, "D4", "meal_entry"), ("d5", 560, "D5", "recipe, recipe_ingredient"),
+        ("d6", 680, "D6", "workout_entry, exercise_type"), ("d7", 790, "D7", "weight_measurement"))}
+    member_in = {"p1": "username, password", "p2": "profile, goal", "p3": "search text, grams",
+                 "p4": "duration, weight", "p5": "ingredients, servings", "p6": "chosen date"}
+    member_out = {"p1": "session or error", "p2": "target or BR-03 refusal", "p3": "entry values, error",
+                  "p4": "kcal burned, error", "p5": "values per serving", "p6": "summary, charts, streak"}
+    for k, b in P.items():
+        if k == "p7":
+            continue
+        y = b.y + b.h / 2
+        _flow(cv, (170, y - 10), (b.x + 4, y - 10), member_in[k], dy=-11)
+        _flow(cv, (b.x + 4, y + 10), (170, y + 10), member_out[k], dy=12)
+    right = lambda k: (P[k].x + P[k].w - 2, P[k].y + P[k].h / 2)  # noqa: E731
+    left = lambda k, f=0.5: (sx, S[k].y + 34 * f)  # noqa: E731
+    _flow(cv, right("p1"), left("d1"), both=True)                 # write account, read hash
+    _flow(cv, right("p2"), left("d2"))                            # profile and goal in one transaction
+    _flow(cv, left("d3", 0.3), right("p3"))                       # read food values
+    _flow(cv, right("p3"), left("d4", 0.3))                       # write entry
+    _flow(cv, left("d6", 0.3), right("p4"))                       # read MET
+    _flow(cv, right("p4"), left("d6", 0.7))                       # write workout
+    _flow(cv, right("p4"), left("d7", 0.3))                       # write weight
+    _flow(cv, left("d3", 0.7), right("p5"))                       # read foods
+    _flow(cv, right("p5"), left("d5", 0.5))                       # write recipe
+    _flow(cv, right("p5"), left("d4", 0.7))                       # log one serving
+    for k in ("d2", "d4", "d6", "d7"):
+        _flow(cv, left(k, 0.85 if k != "d7" else 0.7), right("p6"))   # read for the summary
+    _flow(cv, (1460, 335), (P["p7"].x + P["p7"].w - 2, 335), "food values", dy=-11)
+    _flow(cv, (P["p7"].x + P["p7"].w - 2, 355), (1460, 355), "list, errors", dy=13)
+    _flow(cv, (P["p7"].x + 2, 345), (sx + 250, 345), both=True)
+    cv.text(810, 870, "Level 1. Arrows between processes and stores show reading (store to process) and writing "
+                      "(process to store). Every Member flow is filtered by user_id.", size=8.5, ha="center",
+            color="#5f6c7b")
+    cv.save("fig_dfd_level1")
+
+
 if __name__ == "__main__":
+    decomposition_diagram()
+    dfd_context()
+    dfd_level1()
     use_case_diagram()
     architecture_diagram()
     domain_class_diagram()
