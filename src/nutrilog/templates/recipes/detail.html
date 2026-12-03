@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ recipe.name }}{% endblock %}
+{% block content %}
+<h1>{{ recipe.name }}</h1>
+<div class="grid">
+<div class="card">
+  <h2>Ingredients ({{ recipe.servings }} serving{{ '' if recipe.servings == 1 else 's' }})</h2>
+  <table>
+    <thead><tr><th>Food</th><th class="num">Grams</th></tr></thead>
+    <tbody>
+    {% for i in recipe.ingredients %}
+      <tr><td>{{ i.food.name }}{% if not i.food.is_active %} <span class="tag">inactive</span>{% endif %}</td><td class="num">{{ '%g'|format(i.grams) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Whole recipe</th><th class="num">{{ '%g'|format(recipe.total_grams) }} g · {{ total.kcal|int }} kcal</th></tr></tfoot>
+  </table>
+</div>
+<div class="card">
+  <h2>Per serving</h2>
+  <section class="stats">
+    <div class="stat"><div class="label">Energy</div><div class="value">{{ per_serving.kcal|int }}</div><div class="muted small">kcal</div></div>
+    <div class="stat"><div class="label">Protein</div><div class="value">{{ per_serving.protein_g }}</div><div class="muted small">g</div></div>
+    <div class="stat"><div class="label">Carbohydrate</div><div class="value">{{ per_serving.carbs_g }}</div><div class="muted small">g</div></div>
+    <div class="stat"><div class="label">Fat</div><div class="value">{{ per_serving.fat_g }}</div><div class="muted small">g</div></div>
+  </section>
+  <form method="post" action="{{ url_for('views.recipe_log', recipe_id=recipe.id) }}" class="row" style="margin-top:1rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Date <input type="date" name="entry_date" value="{{ today.isoformat() }}" required></label>
+    <label>Meal
+      <select name="meal_type">{% for t in meal_types %}<option value="{{ t }}">{{ t|capitalize }}</option>{% endfor %}</select></label>
+    <button type="submit">Log one serving</button>
+  </form>
+</div>
+</div>
+<form method="post" action="{{ url_for('views.recipe_delete', recipe_id=recipe.id) }}"
+      onsubmit='return confirm({{ ("Delete the recipe " ~ recipe.name ~ "?")|tojson }})'>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="danger">Delete recipe</button>
+</form>
+{% endblock %}

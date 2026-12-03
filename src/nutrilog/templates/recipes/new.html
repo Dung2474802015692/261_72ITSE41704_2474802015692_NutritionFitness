@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Build a recipe{% endblock %}
+{% block content %}
+<h1>Build a recipe</h1>
+<form method="post" class="card stack" style="max-width:720px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <label style="flex:1">Recipe name <input name="name" value="{{ form.get('name', '') }}" required maxlength="100"></label>
+    <label>Servings <input type="number" name="servings" min="1" max="50" value="{{ form.get('servings', '2') }}" required style="width:6rem"></label>
+  </div>
+  <table>
+    <thead><tr><th>Ingredient</th><th class="num">Grams</th></tr></thead>
+    <tbody>
+    {% for i in range(rows) %}
+      <tr>
+        <td><label class="sr-only" for="food_{{ i }}">Ingredient {{ i + 1 }}</label>
+          <select id="food_{{ i }}" name="food_{{ i }}" style="width:100%">
+            <option value="">—</option>
+            {% for f in foods %}<option value="{{ f.id }}" {% if form.get('food_' ~ i) == f.id|string %}selected{% endif %}>{{ f.name }}</option>{% endfor %}
+          </select></td>
+        <td class="num"><label class="sr-only" for="grams_{{ i }}">Grams of ingredient {{ i + 1 }}</label>
+          <input id="grams_{{ i }}" type="number" name="grams_{{ i }}" min="1" max="2000" step="any" value="{{ form.get('grams_' ~ i, '') }}" style="width:7rem"></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">Choose up to {{ rows }} ingredients. Empty rows are ignored. Each food may appear once.</p>
+  <button type="submit">Save recipe</button>
+</form>
+{% endblock %}

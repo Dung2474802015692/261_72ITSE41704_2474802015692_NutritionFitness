@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Log a meal{% endblock %}
+{% block content %}
+<h1>Log a meal</h1>
+<form method="get" class="card row" role="search">
+  <label>Date <input type="date" name="d" value="{{ day.isoformat() }}" required></label>
+  <label>Meal
+    <select name="meal_type">
+      {% for t in meal_types %}<option value="{{ t }}" {% if t == meal_type %}selected{% endif %}>{{ t|capitalize }}</option>{% endfor %}
+    </select></label>
+  <label style="flex:1">Search food <input name="q" value="{{ q }}" placeholder="e.g. cơm, chicken, chuối" autofocus></label>
+  <button type="submit">Search</button>
+</form>
+
+{% if q %}
+<div class="card">
+  <h2>Results for “{{ q }}”</h2>
+  {% if foods %}
+  <table>
+    <thead><tr><th>Food</th><th class="num">kcal / 100 g</th><th class="num">P / C / F per 100 g</th><th>Amount and save</th></tr></thead>
+    <tbody>
+    {% for f in foods %}
+      <tr>
+        <td>{{ f.name }}</td>
+        <td class="num">{{ '%g'|format(f.per_100g.kcal) }}</td>
+        <td class="num">{{ '%g'|format(f.per_100g.protein_g) }} / {{ '%g'|format(f.per_100g.carbs_g) }} / {{ '%g'|format(f.per_100g.fat_g) }}</td>
+        <td>
+          <form method="post" action="{{ url_for('views.meal_create') }}" class="row" style="gap:.4rem">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="food_id" value="{{ f.id }}">
+            <input type="hidden" name="entry_date" value="{{ day.isoformat() }}">
+            <input type="hidden" name="meal_type" value="{{ meal_type }}">
+            <input type="hidden" name="q" value="{{ q }}">
+            <label class="sr-only" for="g{{ f.id }}">Grams of {{ f.name }}</label>
+            <input id="g{{ f.id }}" name="grams" type="number" min="1" max="2000" step="any" placeholder="grams" required style="width:6.5rem">
+            <button type="submit">Save</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No food matches “{{ q }}”. New foods are added by the Administrator.
+    You can also <a href="{{ url_for('views.recipe_new') }}">build a recipe</a> from foods that exist.</p>
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">Type part of a food name, in Vietnamese or English. Letter case does not matter.</p>
+{% endif %}
+{% endblock %}

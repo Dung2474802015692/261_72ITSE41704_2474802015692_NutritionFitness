@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Progress{% endblock %}
+{% block content %}
+<h1>Progress: last 30 days</h1>
+<p class="muted">{{ days[0].strftime('%d/%m/%Y') }} to {{ end.strftime('%d/%m/%Y') }}</p>
+
+<section class="stats" aria-label="Progress summary">
+  <div class="stat"><div class="label">Current streak</div><div class="value">{{ streak }}</div><div class="muted small">days</div></div>
+  <div class="stat"><div class="label">Adherence (30 days)</div><div class="value">{{ '%.0f'|format(adherence * 100) }}%</div>
+    <div class="muted small">{{ kcal|length }} of 30 days logged</div></div>
+  <div class="stat"><div class="label">This week: average intake</div>
+    <div class="value">{{ '{:,}'.format(weekly.average_kcal) if weekly.average_kcal else '—' }}</div><div class="muted small">kcal per logged day</div></div>
+  <div class="stat"><div class="label">This week: logged days</div><div class="value">{{ weekly.logged_days }} / 7</div>
+    <div class="muted small">{{ weekly.start.strftime('%d/%m') }}–{{ weekly.end.strftime('%d/%m') }}</div></div>
+  <div class="stat"><div class="label">This week: weight change</div>
+    <div class="value">{{ '{:+.1f}'.format(weekly.weight_change) if weekly.weight_change is not none else '—' }}</div><div class="muted small">kg</div></div>
+</section>
+
+<div class="card">
+  <h2>Daily energy intake</h2>
+  <div class="legend"><span><i style="background:var(--intake)"></i>Intake (kcal)</span>
+    {% if goal %}<span><i style="background:var(--target)"></i>Target {{ '{:,}'.format(goal.daily_target_kcal) }} kcal</span>{% endif %}</div>
+  <svg class="chart" viewBox="0 0 600 190" role="img" aria-label="Bar chart of daily energy intake for the last 30 days">
+    <line class="axis" x1="0" y1="180" x2="600" y2="180"/>
+    {% for b in intake_chart.bars %}<rect class="intake" x="{{ '%.1f'|format(b.x) }}" y="{{ '%.1f'|format(b.y) }}" width="{{ '%.1f'|format(b.w) }}" height="{{ '%.1f'|format(b.h) }}"><title>{{ b.v }} kcal</title></rect>{% endfor %}
+    {% if intake_chart.target_y %}<line class="target" x1="0" x2="600" y1="{{ '%.1f'|format(intake_chart.target_y) }}" y2="{{ '%.1f'|format(intake_chart.target_y) }}"/>{% endif %}
+  </svg>
+  <div class="row muted small" style="justify-content:space-between"><span>{{ days[0].strftime('%d/%m') }}</span><span>{{ end.strftime('%d/%m') }}</span></div>
+</div>
+
+<div class="grid">
+<div class="card">
+  <h2>Body weight</h2>
+  {% if weight_chart.dots %}
+  <div class="legend"><span><i style="background:var(--weight)"></i>Weight (kg), {{ '%g'|format(weight_chart.low + 1) }}–{{ '%g'|format(weight_chart.high - 1) }}</span></div>
+  <svg class="chart" viewBox="0 0 600 190" role="img" aria-label="Line chart of body weight for the last 30 days">
+    <line class="axis" x1="0" y1="180" x2="600" y2="180"/>
+    <polyline class="weight" points="{{ weight_chart.points }}"/>
+    {% for x, y, w in weight_chart.dots %}<circle class="dot" cx="{{ '%.1f'|format(x) }}" cy="{{ '%.1f'|format(y) }}" r="4"><title>{{ w }} kg</title></circle>{% endfor %}
+  </svg>
+  {% else %}
+  <p class="muted">No weight recorded in these 30 days.</p>
+  {% endif %}
+</div>
+<form method="post" action="{{ url_for('views.weight_record') }}" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Record your weight</h2>
+  <label>Date <input type="date" name="measured_on" value="{{ today.isoformat() }}" required></label>
+  <label>Weight (kg) <input type="number" name="weight_kg" step="0.1" min="30" max="300" required></label>
+  <button type="submit">Record weight</button>
+  <p class="muted small">Recording again on the same date replaces that day's value.</p>
+</form>
+</div>
+
+<details class="card">
+  <summary>Show the data as a table</summary>
+  <table>
+    <thead><tr><th>Date</th><th class="num">Intake (kcal)</th><th class="num">Weight (kg)</th></tr></thead>
+    <tbody>
+    {% set wmap = dict(weights) %}
+    {% for d in days|reverse %}
+      <tr><td>{{ d.strftime('%d/%m/%Y') }}</td><td class="num">{{ kcal.get(d, '—') }}</td><td class="num">{{ wmap.get(d, '—') }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endblock %}

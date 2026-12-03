@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Edit entry{% endblock %}
+{% block content %}
+<h1>Edit entry</h1>
+<form method="post" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p><strong>{{ entry.label }}</strong><br>
+    <span class="muted small">Now {{ '%g'|format(entry.grams) }} g, {{ entry.nutrients.kcal|int }} kcal.
+    Values are scaled from this entry, so later changes to the food database do not affect it.</span></p>
+  <label>Date <input type="date" name="entry_date" value="{{ entry.entry_date.isoformat() }}" required></label>
+  <label>Meal
+    <select name="meal_type">
+      {% for t in meal_types %}<option value="{{ t }}" {% if t == entry.meal_type %}selected{% endif %}>{{ t|capitalize }}</option>{% endfor %}
+    </select></label>
+  <label>Amount (g) <input type="number" name="grams" min="1" max="2000" step="any" value="{{ '%g'|format(entry.grams) }}" required></label>
+  <div class="row">
+    <button type="submit">Save changes</button>
+    <a class="button secondary" href="{{ url_for('views.dashboard', d=entry.entry_date.isoformat()) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
