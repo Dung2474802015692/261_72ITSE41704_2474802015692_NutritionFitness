@@ -184,6 +184,12 @@ for p in list(body.iter(qn("w:p"))):
     elif txt == "(Your Full Name)":
         set_lines(p, [NAME])
 
+for top in body:   # the cover box now holds seven lines: make it taller
+    if "Presented by:" in "".join(t.text or "" for t in top.iter(qn("w:t"))):
+        for el in top.iter():
+            if el.get("cy") == "1427018":
+                el.set("cy", "1850000")
+
 children = list(body)
 start = next(i for i, ch in enumerate(children) if ch.tag == qn("w:p") and own_text(ch).strip() == "TABLE OF CONTENTS")
 for ch in children[start:]:
@@ -211,7 +217,9 @@ for name in ("Figure Caption", "Table Caption"):
 
 for level in (1, 2, 3):
     st = d.styles.add_style(f"TOC {level}", WD_STYLE_TYPE.PARAGRAPH)
-    st.element.name_val = f"toc {level}"          # Word's built-in name, so Word uses it for the TOC field
+    # Give it the id and name of Word's built-in style, so Word formats the TOC field with it.
+    st.element.styleId, st.element.name_val = f"TOC{level}", f"toc {level}"
+    st.element.attrib.pop(qn("w:customStyle"), None)
     st.base_style = d.styles["Normal"]
     st.font.name, st.font.size = FONT, Pt(12)
     st.paragraph_format.left_indent = Cm(0.6 * (level - 1))
@@ -1335,7 +1343,7 @@ for title, text in UCS:
     para(text, after=8)
 
 H2("Appendix B. Declaration of AI-Tool Use")
-para("The table follows the form in Appendix B of the Guidelines [@guidelines]. The last column must be completed "
+para("{T:ai} follows the form in Appendix B of the Guidelines [@guidelines]. The last column must be completed "
      "by the student before submission, stating what was checked, against which source, and how.")
 AI_TOOL = "Claude (AI assistant by Anthropic), used through Claude Code"
 TODO = "[To be completed by the student]"
@@ -1356,6 +1364,8 @@ table("ai", "Declaration of AI-tool use", ["Tool", "What it was used for", "Whic
 para("We declare that we understand every part of the submitted work and can explain it on request.")
 
 H2("Appendix C. Individual Contribution Table")
+para("{T:contrib} gives the contribution of the only member. The commit count is that of the repository at "
+     "the time this report was built.")
 table("contrib", "Individual contribution", ["Member", "Main responsibilities", "Main artefacts produced",
                                              "Commits", "Share of work (%)", "Signature"], [
     [f"{NAME} ({SID})", "All roles of an individual project: analysis, design, implementation, testing, report",
@@ -1369,7 +1379,8 @@ TESTS = subprocess.run([str(ROOT / ".venv/Scripts/python.exe"), "-m", "pytest", 
                        text=True, encoding="utf-8").stdout
 TEST_IDS = [line.strip() for line in TESTS.splitlines() if "::" in line]
 assert len(TEST_IDS) >= 52, TEST_IDS
-para(f"The automated tests, as collected by pytest. On {DATE} every test passed. The column Test case links the "
+para(f"{{T:autotests}} lists the automated tests as collected by pytest. On {DATE} every test passed. The column "
+     "Test case links the "
      "test to {T:tc} where it implements one.")
 LINK = {"tc01": "TC-01", "tc02": "TC-02", "tc03": "TC-03", "tc04": "TC-04", "tc05": "TC-05", "tc06": "TC-06",
         "tc07": "TC-07", "tc08": "TC-08", "tc09": "TC-09", "tc10": "TC-10", "tc11": "TC-11", "tc12": "TC-12",
@@ -1462,6 +1473,6 @@ if "PAGE" not in footer_xml:
 d.core_properties.title = TITLE
 d.core_properties.author = NAME
 d.save(OUT)
-print("saved", OUT)
+print("saved", Path(OUT).name)
 print(f"figures {sum(1 for k, _ in CAPTIONS if k == 'F')}, tables {sum(1 for k, _ in CAPTIONS if k == 'T')}, "
       f"references {len(CITED)}, commits {N_COMMITS}")

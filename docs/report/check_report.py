@@ -33,7 +33,8 @@ for p in rep.paragraphs:
 
 # ---- split the document: contents pages, main text, references
 texts = [(el, text_of(el)) for el in blocks]
-i_ch1 = next(i for i, (el, t) in enumerate(texts) if t.strip() == "CHAPTER 1: INTRODUCTION")
+i_ch1 = next(i for i, (el, t) in enumerate(texts)   # the heading itself, not its entry in the contents
+            if t.strip() == "CHAPTER 1: INTRODUCTION" and style_of.get(el) == "Heading 1")
 i_refs = max(i for i, (el, t) in enumerate(texts) if t.strip() == "REFERENCES")
 main = texts[i_ch1:i_refs]
 refs = [t for el, t in texts[i_refs + 1:] if t.strip()]
