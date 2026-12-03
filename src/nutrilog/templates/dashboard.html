@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>{{ day.strftime('%A, %d/%m/%Y') }}</h1>
+<div class="daynav">
+  <a class="button secondary" href="{{ url_for('views.dashboard', d=prev_day.isoformat()) }}">&larr; Previous day</a>
+  <form method="get">
+    <label class="sr-only" for="d">Date</label>
+    <input type="date" id="d" name="d" value="{{ day.isoformat() }}">
+    <button type="submit" class="secondary">Go</button>
+  </form>
+  <a class="button secondary" href="{{ url_for('views.dashboard', d=next_day.isoformat()) }}">Next day &rarr;</a>
+  <a href="{{ url_for('views.dashboard') }}">Today</a>
+</div>
+
+{% if not goal %}
+<p class="flash error">You have no daily target yet. <a href="{{ url_for('views.profile') }}">Set your profile and goal</a>.</p>
+{% endif %}
+
+<section class="stats" aria-label="Daily summary">
+  <div class="stat"><div class="label">Daily target</div>
+    <div class="value">{{ '{:,}'.format(summary.target) if summary.target else '—' }}</div><div class="muted small">kcal</div></div>
+  <div class="stat"><div class="label">Eaten</div>
+    <div class="value">{{ '{:,}'.format(summary.totals.kcal|int) }}</div><div class="muted small">kcal</div></div>
+  <div class="stat"><div class="label">Remaining</div>
+    <div class="value {% if summary.remaining is not none and summary.remaining < 0 %}over{% endif %}">
+      {{ '{:,}'.format(summary.remaining) if summary.remaining is not none else '—' }}</div>
+    <div class="muted small">kcal{% if summary.remaining is not none and summary.remaining < 0 %} over target{% endif %}</div></div>
+  <div class="stat"><div class="label">Exercise</div>
+    <div class="value">{{ summary.burned }}</div><div class="muted small">kcal burned</div></div>
+  <div class="stat"><div class="label">Streak</div>
+    <div class="value">{{ streak }}</div><div class="muted small">day{{ '' if streak == 1 else 's' }} in a row</div></div>
+  <div class="stat"><div class="label">Adherence</div>
+    <div class="value">{{ '%.0f'|format(adherence * 100) }}%</div><div class="muted small">days logged, last 30</div></div>
+</section>
+
+{% if summary.target %}
+{% set pct = (summary.totals.kcal / summary.target * 100) %}
+<div class="card">
+  <div class="bar {% if pct > 100 %}over{% endif %}" role="img" aria-label="{{ '%.0f'|format(pct) }}% of the daily target eaten">
+    <span style="width: {{ [pct, 100]|min }}%"></span></div>
+  <p class="muted small">Protein {{ summary.totals.protein_g }} g · Carbohydrate {{ summary.totals.carbs_g }} g · Fat {{ summary.totals.fat_g }} g.
+    Exercise is shown but not added back: the activity level in your profile already includes it.</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="row" style="justify-content: space-between">
+    <h2>Meals</h2>
+    <a class="button" href="{{ url_for('views.meal_new', d=day.isoformat()) }}">+ Log a meal</a>
+  </div>
+  {% if meals %}
+  <table>
+    <thead><tr><th>Meal</th><th>Food</th><th class="num">Amount</th><th class="num">kcal</th>
+      <th class="num">P / C / F (g)</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for m in meals %}
+      <tr>
+        <td>{{ m.meal_type|capitalize }}</td>
+        <td>{{ m.label }}</td>
+        <td class="num">{{ '%g'|format(m.grams) }} g</td>
+        <td class="num">{{ m.nutrients.kcal|int }}</td>
+        <td class="num">{{ m.nutrients.protein_g }} / {{ m.nutrients.carbs_g }} / {{ m.nutrients.fat_g }}</td>
+        <td class="actions">
+          <a href="{{ url_for('views.meal_edit', entry_id=m.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('views.meal_delete', entry_id=m.id) }}"
+                onsubmit='return confirm({{ ("Delete " ~ m.label ~ "?")|tojson }})'>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nothing logged for this day.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content: space-between">
+    <h2>Workouts</h2>
+    <a class="button secondary" href="{{ url_for('views.workouts') }}">+ Log a workout</a>
+  </div>
+  {% if workouts %}
+  <table>
+    <thead><tr><th>Exercise</th><th class="num">Minutes</th><th class="num">kcal</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for w in workouts %}
+      <tr><td>{{ w.exercise_name }}</td><td class="num">{{ w.minutes }}</td><td class="num">{{ w.kcal_burned }}</td>
+        <td class="actions"><form method="post" action="{{ url_for('views.workout_delete', entry_id=w.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="d" value="{{ day.isoformat() }}">
+          <button type="submit" class="link">Delete</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No workouts for this day.</p>
+  {% endif %}
+</div>
+{% endblock %}

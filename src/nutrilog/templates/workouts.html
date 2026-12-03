@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Workouts{% endblock %}
+{% block content %}
+<h1>Workouts</h1>
+<form method="post" class="card row">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Date <input type="date" name="entry_date" value="{{ today.isoformat() }}" required></label>
+  <label style="flex:1">Exercise
+    <select name="exercise_type_id" required>
+      {% for t in types %}<option value="{{ t.id }}">{{ t.name }} (MET {{ '%g'|format(t.met) }})</option>{% endfor %}
+    </select></label>
+  <label>Duration (minutes) <input type="number" name="minutes" min="1" max="600" required style="width:8rem"></label>
+  <button type="submit">Log workout</button>
+</form>
+<p class="muted small">Energy spent = MET × body weight (kg) × hours, using your latest recorded weight.
+  MET values are from the 2011 Compendium of Physical Activities.</p>
+
+<div class="card">
+  <h2>Recent workouts</h2>
+  {% if recent %}
+  <table>
+    <thead><tr><th>Date</th><th>Exercise</th><th class="num">Minutes</th><th class="num">kcal</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for w in recent %}
+    <tr><td><a href="{{ url_for('views.dashboard', d=w.entry_date.isoformat()) }}">{{ w.entry_date.strftime('%d/%m/%Y') }}</a></td>
+      <td>{{ w.exercise_name }}</td><td class="num">{{ w.minutes }}</td><td class="num">{{ w.kcal_burned }}</td>
+      <td class="actions"><form method="post" action="{{ url_for('views.workout_delete', entry_id=w.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link">Delete</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No workouts logged yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

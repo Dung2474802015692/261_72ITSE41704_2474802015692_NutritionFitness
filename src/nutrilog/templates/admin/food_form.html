@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit food' if food else 'Add a food' }}{% endblock %}
+{% macro invalid(name) %}{% if error_field == name %}aria-invalid="true"{% endif %}{% endmacro %}
+{% block content %}
+<h1>{{ 'Edit ' ~ food.name if food else 'Add a food' }}</h1>
+<form method="post" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Name <input name="name" value="{{ form.get('name', '') }}" required maxlength="100" {{ invalid('Name') }}></label>
+  <p class="muted small">Values per 100 g. Energy 0–900 kcal; protein, carbohydrate and fat together at most 100 g.</p>
+  <div class="row">
+    <label>Energy (kcal) <input type="number" step="any" min="0" max="900" name="kcal" value="{{ form.get('kcal', '') }}" required {{ invalid('Energy') }}></label>
+    <label>Protein (g) <input type="number" step="any" min="0" max="100" name="protein" value="{{ form.get('protein', '') }}" required {{ invalid('Protein') }}></label>
+  </div>
+  <div class="row">
+    <label>Carbohydrate (g) <input type="number" step="any" min="0" max="100" name="carbs" value="{{ form.get('carbs', '') }}" required {{ invalid('Carbohydrate') }}></label>
+    <label>Fat (g) <input type="number" step="any" min="0" max="100" name="fat" value="{{ form.get('fat', '') }}" required {{ invalid('Fat') }}></label>
+  </div>
+  <div class="row">
+    <button type="submit">Save food</button>
+    <a class="button secondary" href="{{ url_for('admin.foods') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

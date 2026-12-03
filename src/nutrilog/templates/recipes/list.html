@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Recipes{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>My recipes</h1>
+  <a class="button" href="{{ url_for('views.recipe_new') }}">+ Build a recipe</a>
+</div>
+<div class="card">
+  {% if recipes %}
+  <table>
+    <thead><tr><th>Recipe</th><th class="num">Servings</th><th class="num">kcal / serving</th><th class="num">P / C / F per serving (g)</th></tr></thead>
+    <tbody>
+    {% for r, n in recipes %}
+      <tr><td><a href="{{ url_for('views.recipe_detail', recipe_id=r.id) }}">{{ r.name }}</a></td>
+        <td class="num">{{ r.servings }}</td><td class="num">{{ n.kcal|int }}</td>
+        <td class="num">{{ n.protein_g }} / {{ n.carbs_g }} / {{ n.fat_g }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No recipes yet. A recipe lets you log a home-cooked dish as one entry.</p>
+  {% endif %}
+</div>
+{% endblock %}

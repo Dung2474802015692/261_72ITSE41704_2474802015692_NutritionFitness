@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+<div class="card auth">
+  <h1>Create an account</h1>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username
+      <input name="username" value="{{ username }}" autocomplete="username" required autofocus
+             {% if error_field == 'Username' %}aria-invalid="true"{% endif %} aria-describedby="u-help">
+      <span id="u-help" class="muted small">3 to 30 letters, digits or underscores.</span>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="new-password" required
+             {% if error_field == 'Password' %}aria-invalid="true"{% endif %} aria-describedby="p-help">
+      <span id="p-help" class="muted small">At least 8 characters.</span>
+    </label>
+    <label>Confirm password
+      <input type="password" name="confirm" autocomplete="new-password" required
+             {% if error_field == 'Confirm password' %}aria-invalid="true"{% endif %}>
+    </label>
+    <button type="submit">Create account</button>
+  </form>
+  <p class="muted">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
+</div>
+{% endblock %}

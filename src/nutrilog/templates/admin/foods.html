@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Food database{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>Food database</h1>
+  <a class="button" href="{{ url_for('admin.food_form') }}">+ Add a food</a>
+</div>
+<form method="get" class="row card" role="search">
+  <label style="flex:1">Filter by name <input name="q" value="{{ q }}"></label>
+  <button type="submit" class="secondary">Filter</button>
+</form>
+<div class="card">
+  <p class="muted small">{{ foods|length }} foods. Values per 100 g. Deactivated foods are hidden from Members' search; entries already logged keep their values.</p>
+  <table>
+    <thead><tr><th>Name</th><th class="num">kcal</th><th class="num">Protein</th><th class="num">Carb.</th><th class="num">Fat</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for f in foods %}
+      <tr {% if not f.is_active %}class="inactive"{% endif %}>
+        <td>{{ f.name }}</td>
+        <td class="num">{{ '%g'|format(f.per_100g.kcal) }}</td><td class="num">{{ '%g'|format(f.per_100g.protein_g) }}</td>
+        <td class="num">{{ '%g'|format(f.per_100g.carbs_g) }}</td><td class="num">{{ '%g'|format(f.per_100g.fat_g) }}</td>
+        <td><span class="tag">{{ 'active' if f.is_active else 'inactive' }}</span></td>
+        <td class="actions">
+          <a href="{{ url_for('admin.food_form', food_id=f.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('admin.food_toggle', food_id=f.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="link">{{ 'Deactivate' if f.is_active else 'Reactivate' }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NutriLog{% endblock %} · NutriLog</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('views.dashboard') }}">NutriLog</a>
+  {% if g.user %}
+  <nav aria-label="Main">
+    {% set ep = request.endpoint or '' %}
+    <a href="{{ url_for('views.dashboard') }}" {% if ep == 'views.dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+    <a href="{{ url_for('views.meal_new') }}" {% if ep.startswith('views.meal') %}aria-current="page"{% endif %}>Log meal</a>
+    <a href="{{ url_for('views.workouts') }}" {% if ep.startswith('views.workout') %}aria-current="page"{% endif %}>Workouts</a>
+    <a href="{{ url_for('views.recipes') }}" {% if ep.startswith('views.recipe') %}aria-current="page"{% endif %}>Recipes</a>
+    <a href="{{ url_for('views.progress') }}" {% if ep == 'views.progress' %}aria-current="page"{% endif %}>Progress</a>
+    <a href="{{ url_for('views.profile') }}" {% if ep == 'views.profile' %}aria-current="page"{% endif %}>Profile &amp; goal</a>
+    {% if g.user.is_admin %}<a href="{{ url_for('admin.foods') }}" {% if ep.startswith('admin.') %}aria-current="page"{% endif %}>Food database</a>{% endif %}
+  </nav>
+  <form method="post" action="{{ url_for('auth.logout') }}" class="logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <span class="who">{{ g.user.username }}{% if g.user.is_admin %} (admin){% endif %}</span>
+    <button type="submit" class="link">Log out</button>
+  </form>
+  {% endif %}
+</header>
+<main>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
