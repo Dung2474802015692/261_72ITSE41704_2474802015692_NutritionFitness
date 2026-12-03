@@ -1,0 +1,2 @@
+-r requirements.txt
+matplotlib==3.11.2   # only for docs/diagrams/make_diagrams.py
